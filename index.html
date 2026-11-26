@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1748d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VOICE WRITE">
+<meta name="description" content="VOICE WRITE – Mon assistant vocal : parlez, votre texte s'écrit tout seul, ponctuation comprise.">
+<title>VOICE WRITE – Mon assistant vocal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231748d8'/%3E%3Crect x='19' y='12' width='14' height='25' rx='7' fill='%23fff'/%3E%3Cpath d='M13 31a13 13 0 0 0 26 0M26 44v8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M45 24v12M52 19v22' stroke='%239fd0ff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, sûr, professionnel — un outil qu'on garde ouvert toute la journée
+   IDEA: le bloc-notes d'un reporter qui écoute — feuille lignée, encre bleue
+   PICTURE: la feuille vivante elle-même, avec le dock micro en dessous
+   COLOUR and TYPE: blanc, cobalt #1748d8, ciel #e9f0ff, encre #0b1733, rouge d'enregistrement ; Manrope
+   LAYOUT: en-tête, vue, dock micro collant en bas ; empilé sous 600px */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#08122b);--paper:light-dark(#ffffff,#0e1b3d);--ink:light-dark(#0b1733,#e8eeff);
+  --muted:light-dark(#566381,#9fb0d8);--blue:light-dark(#1748d8,#5b86ff);--blue-d:light-dark(#0f35a8,#3d6cf0);
+  --sky:light-dark(#e9f0ff,#16295e);--line:light-dark(#dde5f6,#22356c);--rule:light-dark(#e6edfb,#172a5c);
+  --rec:#e0364a;--ok:light-dark(#127a4a,#4fd39a);--warn:light-dark(#9a5a00,#ffc46b);--warn-bg:light-dark(#fff6e6,#2e2410);
+  --shadow:0 1px 2px rgb(11 23 51/.06),0 8px 24px rgb(11 23 51/.08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* En-tête */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;border:0;background:none;padding:0}
+.brand svg{width:40px;height:40px}
+.brand b{display:block;font-weight:800;font-size:18px;letter-spacing:.02em;line-height:1.1}
+.brand small{display:block;color:var(--muted);font-size:13px;font-weight:600}
+nav.tabs{margin-left:auto;display:flex;gap:4px}
+nav.tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:none;font-weight:700;color:var(--muted)}
+nav.tabs button[aria-current=page]{background:var(--sky);color:var(--blue)}
+@media(max-width:700px){nav.tabs button span{display:none}nav.tabs button{padding:0 11px}.brand small{display:none}}
+
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);font-weight:700;text-decoration:none}
+.btn:hover{border-color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-d)}
+.btn.danger{color:var(--rec)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:15px;border-radius:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Accueil */
+.hero{background:linear-gradient(150deg,#1d55ee 0%,#1238b4 70%,#0d2a8a 100%);color:#fff;overflow:hidden}
+.hero-in{max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"txt demo" "act demo";gap:20px 48px;align-items:center}
+.h-txt{grid-area:txt}.h-act{grid-area:act}.h-demo{grid-area:demo}
+.h-logo{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.h-logo svg{width:64px;height:64px;filter:drop-shadow(0 6px 16px rgb(0 0 0/.25))}
+.h-logo b{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:.03em;line-height:1}
+.h-logo small{display:block;font-size:16px;font-weight:600;opacity:.85;margin-top:4px}
+.hero h1{font-size:clamp(30px,4.4vw,48px);line-height:1.08;margin:0 0 14px;text-wrap:balance;font-weight:800}
+.hero p.lead{font-size:18px;max-width:34em;margin:0;opacity:.92}
+.h-act{display:grid;gap:12px;max-width:460px}
+.big{min-height:68px;font-size:19px;border-radius:18px;border:0;background:#fff;color:#1238b4;font-weight:800;box-shadow:0 10px 30px rgb(0 0 0/.22)}
+.big:hover{background:#f1f5ff}
+.big svg.i{width:30px;height:30px}
+.ghost{min-height:56px;border-radius:16px;border:1.5px solid rgb(255 255 255/.55);background:rgb(255 255 255/.08);color:#fff;font-weight:700}
+.ghost:hover{background:rgb(255 255 255/.16)}
+.lang-row{display:flex;align-items:center;gap:10px;background:rgb(255 255 255/.12);border-radius:14px;padding:6px 6px 6px 14px}
+.lang-row label{font-weight:700;font-size:15px;white-space:nowrap}
+.lang-row select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:#fff;color:#0b1733;font-weight:700;font-size:16px}
+.env{font-size:14px;opacity:.9;display:flex;gap:8px;align-items:flex-start}
+.env .dot{width:10px;height:10px;border-radius:50%;background:#7dffb6;flex:none;margin-top:6px}
+.env.bad .dot{background:#ffc46b}
+/* démo : la feuille qui s'écrit */
+.demo{background:#fff;color:#0b1733;border-radius:22px;box-shadow:0 30px 60px rgb(4 14 60/.4);padding:22px 22px 18px;position:relative}
+.demo-head{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;color:#566381}
+.demo-head .rec{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:blink 1.2s infinite}
+.demo-sheet{margin:14px 0;min-height:150px;font-size:19px;line-height:30px;background:repeating-linear-gradient(#fff 0 29px,#e6edfb 29px 30px);font-weight:500}
+.demo-sheet .car{display:inline-block;width:2px;height:22px;background:#1748d8;vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:54px}
+.wave i{display:block;width:6px;border-radius:3px;background:#1748d8;height:12px;animation:wv 1s ease-in-out infinite}
+.wave i:nth-child(2n){animation-delay:-.3s}.wave i:nth-child(3n){animation-delay:-.6s;background:#5b86ff}.wave i:nth-child(5n){animation-delay:-.15s}
+.demo-mic{position:absolute;right:18px;bottom:-26px;width:64px;height:64px;border-radius:50%;background:var(--rec);display:grid;place-items:center;color:#fff;box-shadow:0 0 0 10px rgb(224 54 74/.2),0 12px 24px rgb(0 0 0/.25)}
+.demo-mic svg.i{width:30px;height:30px}
+@keyframes wv{0%,100%{height:10px}50%{height:46px}}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:860px){.hero-in{grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "demo" "act"}.h-act{max-width:none}.demo{margin-bottom:22px}}
+
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start}
+.step .ic{width:52px;height:52px;border-radius:16px;background:var(--sky);color:var(--blue);display:grid;place-items:center}
+.step h3{margin:2px 0 4px;font-size:18px}
+.step p{margin:0;color:var(--muted)}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 22px;text-wrap:balance}
+.privacy{background:var(--sky);border-radius:22px;padding:24px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:16px;align-items:center}
+.privacy .ic{width:52px;height:52px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.privacy h3{margin:0 0 4px}.privacy p{margin:0;color:var(--muted);max-width:62em}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}.privacy{grid-template-columns:minmax(0,1fr)}}
+footer{color:var(--muted);font-size:14px;text-align:center;padding:24px 16px 120px}
+
+/* Dictée */
+.dk{max-width:920px;margin:0 auto;padding:18px max(4vw,14px) 0}
+.dk-head{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.dk-head input{flex:1 1 260px;font-size:22px;font-weight:800;border:0;border-bottom:2px solid transparent;background:none;padding:6px 2px;border-radius:0}
+.dk-head input:focus{outline:none;border-bottom-color:var(--blue)}
+.dk-head select,.opt select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:0 10px;font-weight:700;font-size:16px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--sky);color:var(--blue);font-weight:800;font-size:14px;white-space:nowrap}
+.pill .d{width:9px;height:9px;border-radius:50%;background:currentColor}
+.pill.on{background:color-mix(in srgb,var(--rec) 14%,transparent);color:var(--rec)}
+.pill.on .d{animation:blink 1s infinite}
+.pill time{font-variant-numeric:tabular-nums;font-weight:700;opacity:.85}
+.alert{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:10px;align-items:start;background:var(--warn-bg);color:var(--ink);border:1.5px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:16px;padding:14px;margin-bottom:12px}
+.alert svg.i{color:var(--warn);margin-top:2px}
+.alert b{display:block}.alert p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.alert button{width:44px;height:44px;border:0;background:none;border-radius:10px;color:var(--muted)}
+.sheet-wrap{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.sheet,.editor{display:block;width:100%;min-height:max(260px,40vh);max-height:58vh;overflow:auto;margin:0;padding:22px clamp(16px,3vw,30px);font-size:19px;line-height:32px;white-space:pre-wrap;overflow-wrap:anywhere;background:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);background-attachment:local;background-position:0 22px;border:0}
+.editor{resize:vertical;outline:none;font-weight:500}
+.editor:focus{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--blue) 35%,transparent)}
+.sheet .ph{color:var(--muted);font-weight:500}
+.sheet .interim{color:var(--blue);opacity:.75}
+.sheet .caret{display:inline-block;width:2px;height:24px;background:var(--rec);vertical-align:-5px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.sheet[dir=rtl],.editor[dir=rtl]{text-align:right}
+.live{padding:8px 22px;border-top:1px dashed var(--line);color:var(--blue);font-size:16px}
+.sheet-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:10px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:14px 0}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;padding:8px 4px;border-radius:16px;border:1.5px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;text-align:center;line-height:1.2}
+.tool svg.i{width:26px;height:26px;color:var(--blue)}
+.tool:hover:not(:disabled){border-color:var(--blue);background:var(--sky)}
+.tool:disabled{opacity:.4;cursor:not-allowed}
+.tool.on{background:var(--blue);border-color:var(--blue);color:#fff}.tool.on svg.i{color:#fff}
+.tool.danger svg.i{color:var(--rec)}
+.tool.busy svg.i{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+details.opt{border:1.5px solid var(--line);border-radius:16px;padding:0 16px;margin-bottom:16px;background:var(--paper)}
+details.opt summary{min-height:52px;display:flex;align-items:center;font-weight:800;cursor:pointer;list-style:none}
+details.opt summary::-webkit-details-marker{display:none}
+details.opt summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--blue)}
+details.opt[open] summary::after{content:"–"}
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.opt-row p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .2s}
+.sw:checked{background:var(--blue)}.sw:checked::after{transform:translateX(20px)}
+.dock{position:sticky;bottom:0;z-index:15;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.dock-in{max-width:920px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.side{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--muted);border:0;background:none;padding:0}
+.side .c{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--blue);border:1.5px solid var(--line)}
+.side.stop .c{color:var(--rec)}
+.side:disabled{opacity:.4;cursor:not-allowed}
+.side:first-child{justify-self:end}.side:last-child{justify-self:start}
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mic{position:relative;width:92px;height:92px;border-radius:50%;border:0;background:var(--blue);color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px color-mix(in srgb,var(--blue) 45%,transparent);transition:transform .15s,background .2s}
+.mic:active{transform:scale(.96)}
+.mic svg.i{width:40px;height:40px;stroke-width:2.2}
+.mic.on{background:var(--rec);box-shadow:0 10px 26px rgb(224 54 74/.45)}
+.mic.on::before,.mic.on::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--rec);animation:ring 1.6s ease-out infinite;pointer-events:none}
+.mic.on::after{animation-delay:.8s}
+.mic.wait{background:var(--muted)}
+@keyframes ring{from{transform:scale(1);opacity:.6}to{transform:scale(1.6);opacity:0}}
+.mic-label{font-size:14px;font-weight:700;color:var(--muted);text-align:center;white-space:nowrap}
+
+/* Historique */
+.hs{max-width:1180px;margin:0 auto;padding:22px max(4vw,14px) 40px}
+.hs-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
+.hs-head h2{margin:0;flex:1 1 220px}
+.search{display:flex;align-items:center;gap:8px;flex:1 1 280px;border:1.5px solid var(--line);border-radius:14px;padding:0 12px;background:var(--paper);min-height:48px;color:var(--muted)}
+.search input{flex:1;border:0;background:none;font-size:16px;min-height:44px;outline:none;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.card header{display:flex;gap:10px;align-items:flex-start}
+.card h3{margin:0;font-size:17px;line-height:1.3;flex:1;overflow-wrap:anywhere}
+.card .lg{font-size:12px;font-weight:800;color:var(--blue);background:var(--sky);border-radius:8px;padding:3px 8px;white-space:nowrap}
+.card .meta{margin:0;color:var(--muted);font-size:14px}
+.card .prev{margin:0;color:var(--ink);opacity:.85;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.empty .ic{width:72px;height:72px;margin:0 auto 12px;border-radius:22px;background:var(--sky);color:var(--blue);display:grid;place-items:center}
+.empty .ic svg.i{width:34px;height:34px}
+
+/* Modale + toast */
+.modal{position:fixed;inset:0;z-index:50;background:rgb(6 14 40/.5);display:grid;place-items:center;padding:16px}
+.modal-box{background:var(--paper);border-radius:22px;padding:22px;width:min(440px,100%);box-shadow:0 30px 60px rgb(0 0 0/.3)}
+.modal-box h3{margin:0 0 6px;font-size:20px}.modal-box p{margin:0 0 18px;color:var(--muted)}
+.modal-box .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;background:#0b1733;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:15px;max-width:min(92vw,520px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){
+  .sheet,.editor{font-size:18px;padding:18px 16px}
+  .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .tool{min-height:68px;font-size:12.5px;border-radius:14px}
+  .mic{width:84px;height:84px}
+  .side .c{width:54px;height:54px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f72ff"/><stop offset="1" stop-color="#1238b4"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="url(#lg)"/><rect x="19" y="12" width="14" height="25" rx="7" fill="#fff"/><path d="M13 31a13 13 0 0 0 26 0M26 44v8M19 52h14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M45 25v10M52 19v22M58 27v6" stroke="#9fd0ff" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-punct" viewBox="0 0 24 24"><path d="M4 6h12M4 12h8M4 18h6"/><path d="M14 17l3 3 5-6"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 24 24"><path d="M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M18.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-txt" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-speak" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <button class="brand" data-go="accueil" aria-label="VOICE WRITE, accueil">
+      <svg><use href="#logo"/></svg>
+      <span><b>VOICE WRITE</b><small>Mon assistant vocal</small></span>
+    </button>
+    <nav class="tabs" aria-label="Navigation">
+      <button data-go="accueil"><svg class="i"><use href="#i-home"/></svg><span>Accueil</span></button>
+      <button data-go="dictee"><svg class="i"><use href="#i-mic"/></svg><span>Dictée</span></button>
+      <button data-go="historique"><svg class="i"><use href="#i-hist"/></svg><span>Mes dictées</span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============ ACCUEIL ============ -->
+  <section class="view" data-view="accueil">
+    <div class="hero">
+      <div class="hero-in">
+        <div class="h-txt">
+          <div class="h-logo"><svg><use href="#logo"/></svg><div><b>VOICE WRITE</b><small>Mon assistant vocal</small></div></div>
+          <h1>Bienvenue&nbsp;! Parlez, votre texte s'écrit tout seul.</h1>
+          <p class="lead">Dictez naturellement : VOICE WRITE met les majuscules, les points et les points d'interrogation pour vous. Corrigez, copiez, téléchargez ou écoutez votre texte en un geste.</p>
+        </div>
+        <div class="h-demo" aria-hidden="true">
+          <div class="demo">
+            <div class="demo-head"><span class="rec"></span>Écoute en cours…</div>
+            <div class="demo-sheet"><span id="demo-text"></span><span class="car"></span></div>
+            <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="demo-mic"><svg class="i"><use href="#i-mic"/></svg></div>
+          </div>
+        </div>
+        <div class="h-act">
+          <button class="big btn" id="btn-start"><svg class="i"><use href="#i-mic"/></svg>Commencer une dictée</button>
+          <button class="ghost btn" id="btn-history"><svg class="i"><use href="#i-hist"/></svg>Mes anciennes dictées</button>
+          <div class="lang-row">
+            <label for="home-lang">Langue</label>
+            <select id="home-lang" class="lang-select"></select>
+          </div>
+          <p class="env" id="env"><span class="dot"></span><span id="env-text">Vérification du micro…</span></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="band">
+      <div class="wrap">
+        <h2>Trois gestes, c'est tout</h2>
+        <div class="steps">
+          <div class="step"><div class="ic"><svg class="i"><use href="#i-mic"/></svg></div><div><h3>Touchez le micro</h3><p>Autorisez le micro la première fois, puis parlez normalement, sans dicter la ponctuation.</p></div></div>
+          <div class="step"><div class="ic"><svg class="i"><use href="#i-text"/></svg></div><div><h3>Le texte apparaît</h3><p>Les mots s'affichent pendant que vous parlez, avec majuscules et ponctuation ajoutées automatiquement.</p></div></div>
+          <div class="step"><div class="ic"><svg class="i"><use href="#i-dl"/></svg></div><div><h3>Utilisez-le</h3><p>Modifiez, copiez, écoutez ou téléchargez en PDF ou TXT. Chaque dictée est gardée dans « Mes dictées ».</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="band" style="padding-top:0">
+      <div class="wrap privacy">
+        <div class="ic"><svg class="i"><use href="#i-shield"/></svg></div>
+        <div>
+          <h3>Vos textes restent chez vous</h3>
+          <p id="privacy-text">Vos dictées sont enregistrées uniquement sur cet appareil, dans ce navigateur. Aucun compte, aucun serveur VOICE WRITE. Seul le son de votre voix passe par le service de reconnaissance vocale de votre navigateur (Google pour Chrome et Edge, Apple pour Safari) le temps de la transcription.</p>
+        </div>
+        <button class="btn sm danger" id="p-wipe"><svg class="i"><use href="#i-trash"/></svg>Effacer toutes mes données</button>
+      </div>
+    </div>
+    <footer>VOICE WRITE – Mon assistant vocal · Fonctionne dans Chrome, Edge et Safari, sur téléphone, tablette et ordinateur.</footer>
+  </section>
+
+  <!-- ============ DICTÉE ============ -->
+  <section class="view" data-view="dictee" hidden>
+    <div class="dk">
+      <div class="dk-head">
+        <input id="title" type="text" placeholder="Titre de la dictée" aria-label="Titre de la dictée" maxlength="120" autocomplete="off">
+        <select id="dk-lang" class="lang-select" aria-label="Langue de dictée"></select>
+        <span class="pill" id="pill" role="status"><span class="d"></span><span id="pill-text">Prêt</span><time id="timer">0:00</time></span>
+      </div>
+
+      <div class="alert" id="alert" role="alert" hidden>
+        <svg class="i"><use href="#i-warn"/></svg>
+        <div><b id="alert-title"></b><p id="alert-msg"></p></div>
+        <button id="alert-close" aria-label="Fermer le message"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+
+      <div class="sheet-wrap">
+        <div class="sheet" id="sheet" aria-live="polite" aria-label="Texte dicté"></div>
+        <textarea class="editor" id="editor" aria-label="Modifier le texte" spellcheck="true" hidden></textarea>
+        <div class="live" id="live" hidden></div>
+        <div class="sheet-foot"><span id="count">0 mot</span><span id="saved">Pas encore enregistré</span></div>
+      </div>
+
+      <div class="tools" role="toolbar" aria-label="Actions sur le texte">
+        <button class="tool" id="t-edit"><svg class="i"><use href="#i-edit"/></svg><span>Modifier</span></button>
+        <button class="tool" id="t-undo"><svg class="i"><use href="#i-undo"/></svg><span>Annuler</span></button>
+        <button class="tool" id="t-fix"><svg class="i"><use href="#i-punct"/></svg><span>Corriger</span></button>
+        <button class="tool" id="t-ai" hidden><svg class="i"><use href="#i-ai"/></svg><span>Améliorer (IA)</span></button>
+        <button class="tool" id="t-copy"><svg class="i"><use href="#i-copy"/></svg><span>Copier</span></button>
+        <button class="tool" id="t-txt"><svg class="i"><use href="#i-txt"/></svg><span>TXT</span></button>
+        <button class="tool" id="t-pdf"><svg class="i"><use href="#i-dl"/></svg><span>PDF</span></button>
+        <button class="tool" id="t-speak"><svg class="i"><use href="#i-speak"/></svg><span>Écouter</span></button>
+        <button class="tool" id="t-speak-pause" hidden><svg class="i"><use href="#i-pause"/></svg><span>Pause lecture</span></button>
+        <button class="tool danger" id="t-clear"><svg class="i"><use href="#i-trash"/></svg><span>Effacer</span></button>
+        <button class="tool" id="t-new"><svg class="i"><use href="#i-plus"/></svg><span>Nouvelle</span></button>
+      </div>
+
+      <details class="opt">
+        <summary>Réglages de dictée</summary>
+        <div class="opt-row"><div><b>Ponctuation automatique</b><p>Majuscules, points, virgules et points d'interrogation ajoutés pour vous.</p></div><input type="checkbox" class="sw" id="o-punct" aria-label="Ponctuation automatique"></div>
+        <div class="opt-row"><div><b>Commandes vocales (facultatif)</b><p>Si vous le souhaitez, dites « virgule », « point d'interrogation », « à la ligne », « nouveau paragraphe »…</p></div><input type="checkbox" class="sw" id="o-cmd" aria-label="Commandes vocales"></div>
+        <div class="opt-row"><div><b>Vitesse de lecture</b><p>Pour le bouton « Écouter ».</p></div>
+          <select id="o-rate" aria-label="Vitesse de lecture"><option value="0.8">Lente</option><option value="1">Normale</option><option value="1.2">Rapide</option></select></div>
+      </details>
+    </div>
+
+    <div class="dock">
+      <div class="dock-in">
+        <button class="side" id="b-pause" disabled><span class="c"><svg class="i"><use href="#i-pause"/></svg></span>Pause</button>
+        <div class="mic-wrap">
+          <button class="mic" id="b-mic" aria-label="Commencer à parler"><svg class="i"><use href="#i-mic"/></svg></button>
+          <span class="mic-label" id="mic-label">Touchez pour parler</span>
+        </div>
+        <button class="side stop" id="b-stop" disabled><span class="c"><svg class="i"><use href="#i-stop"/></svg></span>Arrêter</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORIQUE ============ -->
+  <section class="view" data-view="historique" hidden>
+    <div class="hs">
+      <div class="hs-head">
+        <h2>Mes anciennes dictées <span id="h-count" style="color:var(--muted);font-weight:700;font-size:.7em"></span></h2>
+        <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="h-search" type="search" placeholder="Rechercher un mot, un titre…" aria-label="Rechercher dans mes dictées"></label>
+        <button class="btn primary" id="h-new"><svg class="i"><use href="#i-plus"/></svg>Nouvelle dictée</button>
+      </div>
+      <div class="cards" id="h-list"></div>
+      <div class="empty" id="h-empty" hidden>
+        <div class="ic"><svg class="i"><use href="#i-hist"/></svg></div>
+        <p id="h-empty-text">Aucune dictée pour le moment. Vos dictées apparaîtront ici dès que vous aurez parlé.</p>
+        <button class="btn primary" id="h-empty-start"><svg class="i"><use href="#i-mic"/></svg>Commencer une dictée</button>
+      </div>
+      <p style="text-align:center;margin-top:28px"><button class="btn sm danger" id="h-clearall" hidden><svg class="i"><use href="#i-trash"/></svg>Supprimer toutes les dictées</button></p>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="modal-box">
+    <h3 id="m-title"></h3>
+    <p id="m-msg"></p>
+    <div class="row"><button class="btn" id="m-cancel">Annuler</button><button class="btn primary" id="m-ok">Confirmer</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* VOICE WRITE — core : mise en forme du texte dicté et export PDF.
+   Aucune dépendance au DOM : testable sous Node (tests/core.test.js). */
+(function (root) {
+  'use strict';
+
+  const NBSP = ' ';
+  const base = (lang) => String(lang || 'fr').slice(0, 2).toLowerCase();
+
+  const LANGS = [
+    ['fr-FR', 'Français (France)'], ['fr-CA', 'Français (Canada)'],
+    ['en-US', 'English (US)'], ['en-GB', 'English (UK)'],
+    ['es-ES', 'Español'], ['pt-BR', 'Português (Brasil)'], ['pt-PT', 'Português (Portugal)'],
+    ['de-DE', 'Deutsch'], ['it-IT', 'Italiano'], ['nl-NL', 'Nederlands'],
+    ['ar-SA', 'العربية'], ['sw-KE', 'Kiswahili'], ['ru-RU', 'Русский'],
+    ['tr-TR', 'Türkçe'], ['pl-PL', 'Polski'], ['hi-IN', 'हिन्दी'],
+    ['zh-CN', '中文（普通话）'], ['ja-JP', '日本語']
+  ];
+  const langName = (code) => (LANGS.find((l) => l[0] === code) || [code, code])[1];
+
+  /* ---------- Détection des questions / exclamations ---------- */
+  const W = (list) => new RegExp('^(?:' + list.join('|') + ')(?=[\\s,\'’\\-]|$)', 'iu');
+
+  const Q = {
+    fr: {
+      exclam: /^(?:quel|quelle|quels|quelles) (?:beau|belle|beaux|belles|bon|bonne|bons|bonnes|joli|jolie|jolis|jolies|magnifique|chance|horreur|dommage|plaisir|bonheur|surprise|honte|idée|journée|soirée|merveille|catastrophe|galère)(?=\s|$)|^(?:merci|bravo|félicitations|génial|super|incroyable|excellent|parfait|bienvenue|joyeux anniversaire|bon anniversaire|bonne année|joyeux noël|au secours|attention|courage)(?=[\s,]|$)/iu,
+      exclamMaxWords: 5,
+      strong: W(['pourquoi', 'comment', 'combien', 'est[- ]ce que', 'est[- ]ce qu[\'’]', 'qu[\'’]est[- ]ce', 'quel', 'quelle', 'quels', 'quelles',
+        'lequel', 'laquelle', 'lesquels', 'lesquelles', 'auquel', 'duquel', 'à quel', 'à quelle', 'de quel', 'de quelle', 'de quoi', 'à quoi',
+        'à qui', 'avec qui', 'pour qui', 'chez qui', 'quoi', 'qui est', 'qui a', 'qui va', 'qui sont', 'qui veut', 'qui peut', 'c[\'’]est qui',
+        'c[\'’]est quoi', 'où est', 'où sont', 'où es', 'où se', 'où va', 'où vas', 'où allez', 'où êtes', 'd[\'’]où', 'que faire', 'que fais',
+        'que faites', 'que dois', 'que veux', 'que voulez', 'que penses', 'que pensez', 'que se passe', 'que dites', 'que dis']),
+      weak: W(['quand', 'où', 'qui']),
+      tail: /(?:n[’']est[- ]ce pas|ou pas|ou non|hein)$/iu,
+      any: /(?:^|\s)est[- ]ce qu/iu,
+      fn: (s) => {
+        const words = s.split(/\s+/);
+        for (let i = 0; i < Math.min(4, words.length); i++) {
+          const m = /^[\p{L}’']+-(?:t-)?(tu|vous|il|elle|ils|elles|on|je|nous)$/iu.exec(words[i]);
+          if (!m) continue;
+          if (/^rendez-vous$/i.test(words[i])) continue;
+          if ((m[1] === 'vous' || m[1] === 'nous') && i === words.length - 1) continue; // impératif : « asseyez-vous »
+          return true;
+        }
+        return false;
+      }
+    },
+    en: {
+      exclam: /^(?:thank you|thanks|congratulations|wow|great|amazing|awesome|welcome|happy birthday|happy new year|merry christmas|what a|how nice|how lovely|help)(?=[\s,]|$)/iu,
+      exclamMaxWords: 6,
+      strong: W(['what', 'why', 'how', 'which', 'whose', 'whom', 'who', 'where', 'what[\'’]s', 'where[\'’]s', 'who[\'’]s', 'how[\'’]s']),
+      aux: /^(?:do|don['’]t)\s+(?:you|i|we|they|people)(?=\s|$)|^(?:is|are|am|was|were|does|did|can|could|will|would|should|shall|have|has|had|may|might|must|isn['’]t|aren['’]t|wasn['’]t|weren['’]t|don['’]t|doesn['’]t|didn['’]t|can['’]t|couldn['’]t|won['’]t|wouldn['’]t|shouldn['’]t|haven['’]t|hasn['’]t)\s+(?:you|i|we|they|he|she|it|there|that|this|these|those|the|my|your|his|her|our|their|a|an|anyone|anybody|someone|somebody|everyone|everything|something|anything)(?=\s|$)/iu,
+      weak: W(['when']),
+      tail: /(?:isn['’]t it|aren['’]t you|don['’]t you|didn['’]t you|won['’]t you|can['’]t you|is it|are you|do you)$/iu
+    },
+    es: {
+      exclam: /^(?:gracias|felicidades|enhorabuena|bienvenido|bienvenida|feliz cumpleaños|feliz año|qué bien|qué bonito|qué suerte|ayuda)(?=[\s,]|$)/iu,
+      exclamMaxWords: 5,
+      strong: W(['qué', 'por qué', 'cómo', 'cuándo', 'dónde', 'adónde', 'de dónde', 'quién', 'quiénes', 'cuál', 'cuáles', 'cuánto', 'cuánta',
+        'cuántos', 'cuántas', 'a qué', 'de qué', 'para qué', 'con quién', 'a quién']),
+      tail: /(?:verdad|no es así)$/iu
+    },
+    pt: {
+      exclam: /^(?:obrigado|obrigada|parabéns|bem-vindo|bem-vinda|feliz aniversário|que bom|que legal)(?=[\s,]|$)/iu,
+      exclamMaxWords: 5,
+      strong: W(['o que', 'o quê', 'por que', 'por quê', 'quem', 'qual', 'quais', 'quanto', 'quanta', 'quantos', 'quantas', 'onde', 'cadê']),
+      weak: W(['como', 'quando'])
+    },
+    de: {
+      exclam: /^(?:danke|herzlichen glückwunsch|willkommen|wie schön|alles gute|hilfe)(?=[\s,]|$)/iu,
+      exclamMaxWords: 5,
+      strong: W(['was', 'warum', 'wieso', 'weshalb', 'weswegen', 'wie', 'wo', 'wann', 'wer', 'wen', 'wem', 'wessen', 'welche', 'welcher',
+        'welches', 'welchen', 'woher', 'wohin', 'womit', 'worüber']),
+      aux: /^(?:ist|sind|bist|seid|hast|habt|hat|haben|kann|kannst|können|könnt|willst|wollt|wird|wirst|werden|soll|sollst|darf|darfst|muss|musst|gibt es)\s+(?:du|ihr|sie|er|es|wir|ich|man|das|der|die|den|dein|deine|euer)(?=\s|$)/iu
+    },
+    it: {
+      exclam: /^(?:grazie|complimenti|congratulazioni|benvenuto|benvenuta|buon compleanno|che bello|aiuto)(?=[\s,]|$)/iu,
+      exclamMaxWords: 5,
+      strong: W(['che cosa', 'cosa', 'come mai', 'dove', 'chi', 'quale', 'quali', 'quanto', 'quanta', 'quanti', 'quante']),
+      weak: W(['perché', 'come', 'quando'])
+    },
+    nl: { strong: W(['wat', 'waarom', 'hoe', 'waar', 'wanneer', 'wie', 'welke', 'welk', 'hoeveel']) },
+    sw: { strong: W(['nini', 'kwa nini', 'vipi', 'wapi', 'lini', 'nani', 'gani', 'ngapi', 'je']) },
+    ru: { strong: W(['почему', 'где', 'кто', 'какой', 'какая', 'какие', 'сколько', 'зачем', 'куда', 'откуда']), weak: W(['что', 'как', 'когда']), any: /(?:^|\s)ли(?=\s|$)/iu },
+    pl: { strong: W(['co', 'dlaczego', 'jak', 'gdzie', 'kiedy', 'kto', 'który', 'która', 'które', 'ile', 'czy']) },
+    tr: { any: /(?:^|\s)(?:mı|mi|mu|mü)[\p{L}]*(?=\s|$)/iu, strong: W(['neden', 'niçin', 'nasıl', 'nerede', 'ne zaman', 'kim', 'hangi', 'kaç']) },
+    ar: { strong: /^(?:هل|ماذا|لماذا|كيف|متى|أين|اين|كم|أليس)(?=\s|$)/u, weak: /^(?:من|ما|أي)(?=\s|$)/u },
+    hi: { any: /(?:क्या|क्यों|कैसे|कहाँ|कहां|कब|कौन|कितना|कितनी|कितने)/u },
+    zh: { any: /(?:什么|为什么|怎么|哪|谁|几|多少|吗$|呢$)/u },
+    ja: { any: /(?:何|なぜ|どう|どこ|いつ|誰|どれ|か$)/u }
+  };
+
+  function detectMark(sentence, lang) {
+    const L = base(lang);
+    const R = Q[L];
+    const t = String(sentence).toLowerCase().replace(/^[\s¿¡«"“]+/, '').replace(/[.,;:!?…\s ]+$/, '');
+    const last = t.split(/[.?!…。？！؟]\s*/).filter(Boolean).pop() || t;
+    if (!R || !last) return '.';
+    const words = last.split(/\s+/).length;
+    if (R.exclam && R.exclam.test(last) && words <= (R.exclamMaxWords || 5)) return '!';
+    const clauses = [last].concat(last.split(/[,;:]\s*/).slice(1));
+    for (const c of clauses) {
+      if (R.strong && R.strong.test(c)) return '?';
+      if (R.aux && R.aux.test(c)) return '?';
+      if (R.weak && R.weak.test(c) && words <= 7) return '?';
+    }
+    if (R.tail && R.tail.test(last)) return '?';
+    if (R.any && R.any.test(last)) return '?';
+    if (R.fn && R.fn(last)) return '?';
+    return '.';
+  }
+
+  function markFor(L, m) {
+    if (L === 'zh' || L === 'ja') return m === '?' ? '？' : m === '!' ? '！' : '。';
+    if (L === 'ar') return m === '?' ? '؟' : m;
+    if (L === 'hi') return m === '.' ? '।' : m;
+    return m;
+  }
+
+  const END_ANY = /[.?!…,;:。？！،؟।]["»”')\]\s\u00A0]*$/;
+  const END_SENTENCE = /[.?!…。？！؟।]["»”')\]]?[\s ]*$/;
+
+  /* Ajoute la ponctuation finale m (« . », « ? », « ! ») à s, avec la typographie de la langue. */
+  function addMark(s, m, lang) {
+    const L = base(lang);
+    s = s.replace(/[\s ]+$/, '');
+    if (!s) return s;
+    if (L === 'es' && (m === '?' || m === '!')) {
+      const open = m === '?' ? '¿' : '¡';
+      const re = /[.?!…]["»”)]?[\s ]+|\n/g;
+      let start = 0, r;
+      while ((r = re.exec(s))) start = r.index + r[0].length;
+      if (s[start] !== open) s = s.slice(0, start) + open + s.slice(start);
+    }
+    const sp = (L === 'fr' && (m === '?' || m === '!')) ? NBSP : '';
+    return s + sp + markFor(L, m);
+  }
+
+  /* ---------- Commandes vocales optionnelles ---------- */
+  const CMDS = {
+    fr: [['point d[’\']interrogation', '?'], ['point d[’\']exclamation', '!'], ['points? de suspension', '…'], ['point[- ]virgule', ';'],
+      ['point final', '.'], ['virgule', ','], ['nouveau paragraphe', '\n\n'], ['retour à la ligne|nouvelle ligne|à la ligne', '\n'],
+      ['ouvrez les guillemets|ouvrir les guillemets', '«'], ['fermez les guillemets|fermer les guillemets', '»']],
+    en: [['question mark', '?'], ['exclamation (?:mark|point)', '!'], ['full stop', '.'], ['semicolon', ';'], ['comma', ','],
+      ['new paragraph', '\n\n'], ['new line', '\n'], ['ellipsis', '…']],
+    es: [['signo de interrogación|signo de pregunta', '?'], ['signo de exclamación', '!'], ['punto y coma', ';'], ['punto y aparte', '\n'],
+      ['punto final', '.'], ['coma', ','], ['nuevo párrafo', '\n\n'], ['nueva línea', '\n']],
+    pt: [['ponto de interrogação', '?'], ['ponto de exclamação', '!'], ['ponto e vírgula', ';'], ['ponto final', '.'], ['vírgula', ','],
+      ['novo parágrafo', '\n\n'], ['nova linha', '\n']],
+    de: [['fragezeichen', '?'], ['ausrufezeichen', '!'], ['semikolon', ';'], ['komma', ','], ['neuer absatz', '\n\n'], ['neue zeile', '\n']],
+    it: [['punto interrogativo', '?'], ['punto esclamativo', '!'], ['punto e virgola', ';'], ['punto fermo', '.'], ['virgola', ','],
+      ['nuovo paragrafo', '\n\n'], ['a capo|nuova riga', '\n']]
+  };
+  const CMD_RE = {};
+  for (const L of Object.keys(CMDS)) {
+    CMD_RE[L] = CMDS[L].map(([p, tok]) => [new RegExp('(^|\\s)(?:' + p + ')(?=\\s|$|[,.;:!?])', 'giu'), tok]);
+  }
+  function applyCommands(s, lang) {
+    const list = CMD_RE[base(lang)];
+    if (!list) return s;
+    for (const [re, tok] of list) {
+      s = s.replace(re, (m, pre) => (tok[0] === '\n' ? tok : (tok === '«' ? pre + tok + ' ' : tok)));
+    }
+    return s;
+  }
+
+  /* Mots qui prolongent la phrase précédente : le point automatique devient une virgule. */
+  const CONT = {
+    fr: W(['et', 'mais', 'ou', 'donc', 'car', 'puis', 'parce que', 'parce qu[\'’]', 'qui', 'que', 'qu[\'’]', 'dont', 'sauf', 'sinon', 'ni', 'tandis que', 'alors que', 'afin', 'pour que']),
+    en: W(['and', 'but', 'or', 'so', 'because', 'which', 'that', 'who', 'whose', 'then', 'while', 'although', 'though', 'unless', 'until', 'nor']),
+    es: W(['y', 'pero', 'o', 'porque', 'que', 'pues', 'aunque', 'sino', 'entonces', 'mientras']),
+    pt: W(['e', 'mas', 'ou', 'porque', 'que', 'pois', 'então', 'porém']),
+    de: W(['und', 'aber', 'oder', 'denn', 'weil', 'dass', 'sondern', 'obwohl', 'während']),
+    it: W(['e', 'ma', 'o', 'perché', 'che', 'quindi', 'però', 'mentre', 'oppure'])
+  };
+
+  const capFirst = (s) => s.replace(/^([\s ]*[¿¡«"“]?[\s ]?)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase());
+  const lowerFirst = (s) => s.replace(/^(\p{Lu})(?=\p{Ll})/u, (m) => m.toLowerCase());
+
+  /* Espacements et majuscules (idempotent). */
+  function tidy(s, lang, opt) {
+    const L = base(lang);
+    const cap = !opt || opt.cap !== false;
+    s = s.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n');
+    s = s.replace(/ +([,.…)\]])/g, '$1');
+    s = s.replace(/[,;:][\s ]*([.?!])/g, '$1');
+    s = s.replace(/\. \./g, '.');
+    if (L === 'fr') {
+      s = s.replace(/([^\s ?!;])[   ]*([?!;])/g, '$1' + NBSP + '$2');
+      s = s.replace(/([^\d\s ])[  ]*:(?=\s|$)/g, '$1' + NBSP + ':');
+      s = s.replace(/«[  ]*/g, '«' + NBSP).replace(/([^\s ])[  ]*»/g, '$1' + NBSP + '»');
+    } else {
+      s = s.replace(/([^\s])[  ]+([?!;:])/g, '$1$2');
+    }
+    s = s.replace(/([,;?!…])(?=[\p{L}\p{N}«"“])/gu, '$1 ');
+    s = s.replace(/\.(?=\p{Lu}\p{Ll})/gu, '. ');
+    if (cap) {
+      s = s.replace(/([.?!…。？！؟।][»"”)]?[  ]+|\n+)([¿¡«"“]?[\s ]?)(\p{Ll})/gu, (m, a, b, c) => a + b + c.toUpperCase());
+      if (L === 'en') s = s.replace(/(^|\s)i(?=\s|['’]|$|[,.?!])/g, '$1I');
+    }
+    return s;
+  }
+
+  function sepFor(t, piece, L) {
+    if (!t) return '';
+    if (/[\s ]$/.test(t)) return '';
+    if (/^[\s ,.;:?!…)\]»]/.test(piece)) return '';
+    if (L === 'zh' || L === 'ja') return '';
+    return ' ';
+  }
+
+  /**
+   * Ajoute un morceau dicté au texte.
+   * o = { lang, autoPunct, commands, engine, enginePunct, autoDotAt }
+   * Retourne { text, autoDotAt } — autoDotAt : position du dernier point ajouté automatiquement (ou -1).
+   */
+  function appendPiece(text, raw, o) {
+    o = o || {};
+    const L = base(o.lang);
+    let t = String(text || '');
+    let piece = String(raw || '').replace(/[ \t ]+/g, ' ').trim();
+    if (!piece) return { text: t, autoDotAt: o.autoDotAt == null ? -1 : o.autoDotAt };
+    if (o.commands) piece = applyCommands(piece, L).replace(/^ +| +$/g, '');
+    const auto = !!o.autoPunct;
+    const trustEngine = o.engine === 'claude' && o.enginePunct;
+    let autoDot = false;
+
+    const isCont = auto && CONT[L] && CONT[L].test(piece.toLowerCase());
+    if (isCont && o.autoDotAt >= 0 && o.autoDotAt === t.length - 1 && t.endsWith('.')) {
+      t = t.slice(0, -1) + ',';
+      piece = lowerFirst(piece);
+    }
+
+    if (auto && !trustEngine) {
+      // une commande « à la ligne » en tête termine la phrase précédente
+      if (/^\n/.test(piece) && t.trim() && !END_ANY.test(t.replace(/[\s ]+$/, ''))) {
+        t = addMark(t, detectMark(t.split('\n').pop(), L), L);
+      }
+      const lines = piece.split('\n');
+      for (let i = 0; i < lines.length - 1; i++) {
+        const ln = lines[i].trim();
+        if (ln && !END_ANY.test(ln)) lines[i] = addMark(ln, detectMark(ln, L), L);
+      }
+      piece = lines.join('\n');
+    }
+
+    if (auto) {
+      const ended = !t.trim() || END_SENTENCE.test(t) || /\n[\s ]*$/.test(t);
+      if (ended && !(isCont && t.endsWith(','))) piece = capFirst(piece);
+      const lastLine = piece.split('\n').pop();
+      if (!trustEngine && lastLine.trim() && !END_ANY.test(lastLine.replace(/[\s ]+$/, ''))) {
+        const m = detectMark(lastLine, L);
+        piece = addMark(piece, m, L);
+        autoDot = m === '.';
+      }
+    }
+
+    piece = tidy(piece, L, { cap: auto });
+    const sep = sepFor(t, piece, L);
+    // retouche uniquement la jonction (les ~30 derniers caractères du texte existant)
+    let cut = t.length > 30 ? t.lastIndexOf(' ', t.length - 30) : 0;
+    if (cut < 0) cut = 0;
+    const joined = t.slice(0, cut) + tidy(t.slice(cut) + sep + piece, L, { cap: auto });
+    return { text: joined, autoDotAt: autoDot && joined.endsWith('.') ? joined.length - 1 : -1 };
+  }
+
+  /* « Corriger la ponctuation » : repasse sur tout le texte. */
+  function fixAll(text, lang) {
+    const L = base(lang);
+    return String(text || '').split('\n').map((line) => {
+      let s = line.replace(/[ \t ]+/g, ' ').trim();
+      if (!s) return '';
+      s = tidy(s, L, { cap: true });
+      s = capFirst(s);
+      if (!END_ANY.test(s)) s = addMark(s, detectMark(s, L), L);
+      return s;
+    }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function countWords(text, lang) {
+    const L = base(lang);
+    const t = String(text || '').trim();
+    if (!t) return 0;
+    if (L === 'zh' || L === 'ja') return t.replace(/[\s\p{P}]/gu, '').length;
+    return t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  }
+
+  /* ---------- PDF (sans bibliothèque) ---------- */
+  // Largeurs Helvetica (1/1000 em), caractères 32 à 126.
+  const HW = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722,
+    667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556,
+    333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+  const WIN = { 0x20AC: 128, 0x201A: 130, 0x0192: 131, 0x201E: 132, 0x2026: 133, 0x2020: 134, 0x2021: 135, 0x02C6: 136, 0x2030: 137, 0x0160: 138,
+    0x2039: 139, 0x0152: 140, 0x017D: 142, 0x2018: 145, 0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2013: 150, 0x2014: 151, 0x02DC: 152,
+    0x2122: 153, 0x0161: 154, 0x203A: 155, 0x0153: 156, 0x017E: 158, 0x0178: 159, 0x202F: 160, 0x2009: 32, 0x2002: 32, 0x2003: 32 };
+  const winCode = (ch) => {
+    const c = ch.codePointAt(0);
+    if (c === 9) return 32;
+    if ((c >= 32 && c <= 126) || (c >= 160 && c <= 255)) return c;
+    return WIN[c] == null ? -1 : WIN[c];
+  };
+  const pdfCanEncode = (s) => [...String(s).replace(/\n/g, '')].every((ch) => winCode(ch) >= 0);
+  const charW = (code) => {
+    if (code >= 32 && code <= 126) return HW[code - 32];
+    if (code === 160) return 278;
+    if (code === 140 || code === 156) return 1000;
+    if (code === 133) return 1000;
+    if (code === 150) return 556;
+    if (code === 151) return 1000;
+    if (code >= 192) {
+      const b = String.fromCharCode(code).normalize('NFD')[0].charCodeAt(0);
+      if (b >= 32 && b <= 126) return HW[b - 32];
+    }
+    return 556;
+  };
+  const textW = (s, size, bold) => [...s].reduce((a, ch) => a + charW(winCode(ch)), 0) * size / 1000 * (bold ? 1.07 : 1);
+
+  function wrapLines(text, size, maxW, measure) {
+    const out = [];
+    for (const para of String(text).split('\n')) {
+      if (!para.trim()) { out.push(''); continue; }
+      const tokens = para.split(/(\s+)/).filter((x) => x !== '');
+      let line = '';
+      for (const tok of tokens) {
+        const cand = line + tok;
+        if (measure(cand.replace(/\s+$/, ''), size) <= maxW) { line = cand; continue; }
+        if (line.trim()) out.push(line.replace(/\s+$/, ''));
+        line = /^\s+$/.test(tok) ? '' : tok;
+        while (measure(line, size) > maxW && line.length > 1) {
+          let i = line.length - 1;
+          while (i > 1 && measure(line.slice(0, i), size) > maxW) i--;
+          out.push(line.slice(0, i));
+          line = line.slice(i);
+        }
+      }
+      out.push(line.replace(/\s+$/, ''));
+    }
+    return out;
+  }
+
+  const latin = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+  const pdfStr = (s) => '(' + [...s].map((ch) => {
+    let c = winCode(ch); if (c < 0) c = 63;
+    if (c === 40 || c === 41 || c === 92) return '\\' + String.fromCharCode(c);
+    if (c > 126 || c < 32) return '\\' + c.toString(8).padStart(3, '0');
+    return String.fromCharCode(c);
+  }).join('') + ')';
+  const pdfHexUtf16 = (s) => '<FEFF' + [...String(s)].map((ch) => {
+    const cp = ch.codePointAt(0);
+    if (cp > 0xFFFF) { const v = cp - 0x10000; return ((0xD800 + (v >> 10)).toString(16) + (0xDC00 + (v & 0x3FF)).toString(16)).toUpperCase(); }
+    return cp.toString(16).padStart(4, '0').toUpperCase();
+  }).join('') + '>';
+
+  function buildPdf(objs) {
+    const chunks = []; let len = 0; const off = [];
+    const add = (b) => { chunks.push(b); len += b.length; };
+    add(latin('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+    objs.forEach((o, i) => {
+      off[i] = len;
+      if (o.s) {
+        add(latin(`${i + 1} 0 obj\n<< ${o.d} /Length ${o.s.length} >>\nstream\n`));
+        add(o.s);
+        add(latin('\nendstream\nendobj\n'));
+      } else add(latin(`${i + 1} 0 obj\n${o.d}\nendobj\n`));
+    });
+    const xref = len;
+    let t = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    off.forEach((o) => { t += String(o).padStart(10, '0') + ' 00000 n \n'; });
+    t += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    add(latin(t));
+    const all = new Uint8Array(len); let p = 0;
+    for (const c of chunks) { all.set(c, p); p += c.length; }
+    return all;
+  }
+
+  const PW = 595.28, PH = 841.89, PM = 56;
+
+  /**
+   * makePdf({ title, meta, text }) → Uint8Array (PDF texte, polices Helvetica)
+   * makePdf({ title, imagePages: [{ jpeg: Uint8Array, w, h }] }) → PDF image (toutes écritures)
+   */
+  function makePdf(o) {
+    const objs = [];
+    objs[0] = { d: '<< /Type /Catalog /Pages 2 0 R >>' };
+    objs[2] = { d: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>' };
+    objs[3] = { d: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>' };
+    objs[4] = { d: `<< /Title ${pdfHexUtf16(o.title || 'VOICE WRITE')} /Producer (VOICE WRITE) /Creator (VOICE WRITE) >>` };
+    const kids = [];
+    const addPage = (content, extraRes) => {
+      const pageIdx = objs.length, contIdx = objs.length + 1;
+      objs[pageIdx] = { d: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${extraRes || ''} >> /Contents ${contIdx + 1} 0 R >>` };
+      objs[contIdx] = typeof content === 'string' ? { d: '', s: latin(content) } : content;
+      kids.push(pageIdx + 1);
+    };
+
+    if (o.imagePages && o.imagePages.length) {
+      for (const pg of o.imagePages) {
+        const imgIdx = objs.length;
+        objs[imgIdx] = { d: `/Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, s: pg.jpeg };
+        addPage(`q ${PW} 0 0 ${PH} 0 0 cm /Im1 Do Q`, ` /XObject << /Im1 ${imgIdx + 1} 0 R >>`);
+      }
+    } else {
+      const maxW = PW - 2 * PM;
+      const bodySize = 11.5, lead = 17;
+      const titleLines = wrapLines(o.title || 'Dictée', 18, maxW, (s, z) => textW(s, z, true));
+      const body = wrapLines(o.text || '', bodySize, maxW, (s, z) => textW(s, z, false));
+      const pages = []; let cur = []; let y = PH - PM;
+      const first = { title: titleLines, meta: o.meta || '' };
+      y -= titleLines.length * 24 + 34;
+      for (const ln of body) {
+        if (y < PM + 30) { pages.push(cur); cur = []; y = PH - PM; }
+        cur.push([ln, y]); y -= lead;
+      }
+      pages.push(cur);
+      pages.forEach((lines, pi) => {
+        let c = '';
+        if (pi === 0) {
+          let ty = PH - PM - 4;
+          c += '0.09 0.28 0.85 rg\n';
+          for (const tl of first.title) { c += `BT /F2 18 Tf 1 0 0 1 ${PM} ${ty.toFixed(2)} Tm ${pdfStr(tl)} Tj ET\n`; ty -= 24; }
+          c += `0.38 0.43 0.55 rg BT /F1 9 Tf 1 0 0 1 ${PM} ${(ty + 4).toFixed(2)} Tm ${pdfStr(first.meta)} Tj ET\n`;
+          c += `0.09 0.28 0.85 RG 1 w ${PM} ${(ty - 6).toFixed(2)} m ${PW - PM} ${(ty - 6).toFixed(2)} l S\n`;
+        }
+        c += '0.04 0.09 0.20 rg\n';
+        for (const [ln, ly] of lines) if (ln) c += `BT /F1 ${bodySize} Tf 1 0 0 1 ${PM} ${ly.toFixed(2)} Tm ${pdfStr(ln)} Tj ET\n`;
+        c += `0.55 0.6 0.7 rg BT /F1 8 Tf 1 0 0 1 ${PM} 30 Tm ${pdfStr('VOICE WRITE  -  page ' + (pi + 1) + ' / ' + pages.length)} Tj ET\n`;
+        addPage(c);
+      });
+    }
+    objs[1] = { d: `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>` };
+    return buildPdf(objs);
+  }
+
+  const api = { LANGS, langName, base, detectMark, addMark, applyCommands, tidy, appendPiece, fixAll, countWords, wrapLines, pdfCanEncode, makePdf, NBSP };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.VW = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* VOICE WRITE — interface, moteurs de reconnaissance vocale, lecture, export. */
+{
+  const VW = window.VW;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  /* ---------- Stockage local (reste sur l'appareil) ---------- */
+  const mem = {};
+  const store = {
+    get(k, d) {
+      try { const v = localStorage.getItem('voicewrite:' + k); if (v != null) return JSON.parse(v); } catch (e) { /* stockage indisponible */ }
+      return k in mem ? mem[k] : d;
+    },
+    set(k, v) { mem[k] = v; try { localStorage.setItem('voicewrite:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    wipe() {
+      for (const k of Object.keys(mem)) delete mem[k];
+      try { Object.keys(localStorage).filter((k) => k.startsWith('voicewrite:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* rien */ }
+    }
+  };
+
+  /* ---------- Environnement ---------- */
+  const IN_CLAUDE = typeof window.claude === 'object' && window.claude && typeof window.claude.use === 'function';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const IS_ANDROID = /Android/i.test(navigator.userAgent);
+  const caps = { dictation: null, tts: null, downloads: null, sample: null };
+  let capsReady = !IN_CLAUDE;
+
+  const guessLang = () => {
+    const n = (navigator.language || 'fr-FR');
+    return (VW.LANGS.find((l) => l[0].toLowerCase() === n.toLowerCase()) || VW.LANGS.find((l) => VW.base(l[0]) === VW.base(n)) || ['fr-FR'])[0];
+  };
+
+  const S = {
+    lang: store.get('lang', null) || guessLang(),
+    opts: Object.assign({ autoPunct: true, commands: true, rate: 1 }, store.get('opts', {})),
+    history: (store.get('history', []) || []).filter((h) => h && h.id && typeof h.text === 'string'),
+    cur: null, view: '', status: 'idle', intent: 'idle', engine: null, finished: false,
+    interim: '', editing: false, undo: [], autoDotAt: -1, enginePunct: false,
+    elapsed: 0, t0: 0, tick: 0, lastFinal: '', lastFinalAt: 0, tts: null, ttsKind: null, ttsDenied: false, aiBusy: false
+  };
+
+  /* ---------- Outils d'interface ---------- */
+  let toastT = 0;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function ask(title, msg, okLabel, danger) {
+    return new Promise((res) => {
+      const m = $('#modal'), ok = $('#m-ok'), no = $('#m-cancel');
+      $('#m-title').textContent = title; $('#m-msg').textContent = msg;
+      ok.textContent = okLabel || 'Confirmer';
+      ok.classList.toggle('danger', !!danger);
+      ok.style.background = danger ? 'var(--rec)' : ''; ok.style.borderColor = danger ? 'var(--rec)' : ''; ok.style.color = danger ? '#fff' : '';
+      m.hidden = false; ok.focus();
+      const done = (v) => { m.hidden = true; ok.onclick = no.onclick = m.onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
+      const kd = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+      ok.onclick = () => done(true); no.onclick = () => done(false);
+      m.onclick = (e) => { if (e.target === m) done(false); };
+      document.addEventListener('keydown', kd, true);
+    });
+  }
+  const fmtDate = (ts) => { try { return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ts)); } catch (e) { return new Date(ts).toLocaleString(); } };
+  const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+  const isRtl = (lang) => ['ar', 'he', 'fa', 'ur'].includes(VW.base(lang));
+
+  /* ---------- Messages d'erreur ---------- */
+  const ALERTS = {
+    unsupported: ['La reconnaissance vocale n\'est pas disponible dans ce navigateur', 'Ouvrez VOICE WRITE dans Google Chrome ou Microsoft Edge (ordinateur, Android) ou dans Safari (iPhone, iPad, Mac). En attendant, vous pouvez écrire avec le bouton « Modifier ».'],
+    insecure: ['Connexion non sécurisée', 'Le micro ne fonctionne que sur une adresse https://. Ouvrez l\'application depuis son lien sécurisé.'],
+    'claude-null': ['Dictée indisponible dans cette vue', 'Ici, la dictée fonctionne dans Chrome ou Edge (ordinateur, Android) et dans l\'application Claude pour ordinateur. Elle n\'est pas proposée dans l\'application mobile Claude, Safari, Firefox, ni aux personnes extérieures à votre organisation : utilisez alors le lien de la version web de VOICE WRITE.'],
+    'not-allowed': ['Accès au microphone refusé', 'Autorisez le micro pour ce site : touchez le cadenas (ou l\'icône de réglages) à gauche de l\'adresse, choisissez Microphone puis Autoriser, et touchez à nouveau le micro. Sur iPhone : Réglages, Safari, Microphone.'],
+    'service-not-allowed': ['Reconnaissance vocale bloquée', 'Le navigateur refuse la reconnaissance vocale. Autorisez le micro pour ce site. Sur iPhone et iPad, activez aussi la dictée : Réglages, Général, Clavier, Activer Dictée.'],
+    'audio-capture': ['Aucun microphone détecté', 'Vérifiez qu\'un micro est branché et autorisé, et qu\'aucune autre application (appel, visioconférence) ne l\'utilise.'],
+    network: ['Service de reconnaissance injoignable', 'La reconnaissance vocale de votre navigateur a besoin d\'internet. Vérifiez votre connexion puis touchez à nouveau le micro.'],
+    'language-not-supported': ['Langue non prise en charge', 'Votre navigateur ne reconnaît pas cette langue. Choisissez-en une autre dans la liste.'],
+    restart: ['La reconnaissance s\'interrompt sans cesse', 'Le micro est peut-être utilisé par une autre application ou un autre onglet. Fermez-les puis touchez à nouveau le micro.'],
+    start: ['Impossible de démarrer le micro', 'Patientez une seconde puis touchez à nouveau le micro. Si le problème continue, rechargez la page.'],
+    'c:not_granted': ['Dictée refusée', 'La dictée a été refusée pour cette page, ou le navigateur bloque le micro. Vous pouvez la réactiver dans le menu Autorisations de la page, ou écrire avec « Modifier ».'],
+    'c:dismissed': ['Autorisation non confirmée', 'Touchez à nouveau le micro et acceptez la demande de dictée.'],
+    'c:unavailable': ['Dictée indisponible', 'La dictée n\'est pas proposée pour ce compte ou dans cette langue. Essayez une autre langue.'],
+    'c:rate_limited': ['Service occupé', 'Trop de dictées en même temps. Patientez quelques secondes puis réessayez.'],
+    'c:upstream_error': ['Problème de micro ou de service', 'Le micro ou le service de reconnaissance a rencontré une erreur. Réessayez dans un instant.'],
+    'c:hidden': ['Dictée mise en pause', 'L\'application est passée en arrière-plan. Touchez le micro pour reprendre.'],
+    'c:time_limit': ['Pause automatique', 'Une session d\'écoute dure au plus 60 minutes. Touchez le micro pour continuer.'],
+    'c:no_gesture': ['Touchez le micro', 'Le démarrage doit venir d\'un toucher direct sur le bouton micro.'],
+    'c:invalid_argument': ['Langue non reconnue', 'Choisissez une autre langue puis réessayez.']
+  };
+  function showAlert(key) {
+    const a = ALERTS[key] || ALERTS['c:upstream_error'];
+    $('#alert-title').textContent = a[0]; $('#alert-msg').textContent = a[1]; $('#alert').hidden = false;
+  }
+  const hideAlert = () => { $('#alert').hidden = true; };
+
+  /* ---------- Langues ---------- */
+  function fillLangs() {
+    const html = VW.LANGS.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join('');
+    $$('.lang-select').forEach((s) => { s.innerHTML = html; s.value = S.lang; });
+  }
+  function setLang(code, fromUser) {
+    if (!VW.LANGS.some((l) => l[0] === code)) code = 'fr-FR';
+    S.lang = code; store.set('lang', code);
+    $$('.lang-select').forEach((s) => { s.value = code; });
+    if (S.cur) {
+      S.cur.lang = code;
+      $('#sheet').dir = $('#editor').dir = isRtl(code) ? 'rtl' : 'auto';
+      schedulePersist();
+    }
+    if (fromUser && (S.status === 'listening' || S.status === 'starting')) {
+      pauseListening();
+      toast('Langue changée : touchez le micro pour continuer.');
+    }
+  }
+
+  /* ---------- Dictée courante ---------- */
+  function newDictation() {
+    S.cur = { id: uid(), title: '', text: '', lang: S.lang, created: Date.now(), updated: Date.now() };
+    S.undo = []; S.autoDotAt = -1; S.enginePunct = false; S.elapsed = 0; S.finished = false; S.interim = '';
+    $('#title').value = '';
+    $('#saved').textContent = 'Pas encore enregistré';
+    setLang(S.lang);
+    renderSheet(); renderStatus();
+  }
+  function openDictation(id) {
+    const h = S.history.find((x) => x.id === id);
+    if (!h) return;
+    if (S.status === 'listening' || S.status === 'starting') stopEngine();
+    S.cur = Object.assign({}, h);
+    S.undo = []; S.autoDotAt = -1; S.enginePunct = false; S.elapsed = 0; S.finished = false; S.interim = ''; S.status = 'idle';
+    $('#title').value = h.title || '';
+    setLang(h.lang || S.lang);
+    $('#saved').textContent = 'Enregistré · ' + fmtDate(h.updated);
+    go('dictee');
+  }
+  const autoTitle = (c) => {
+    const words = (c.text || '').replace(/[\n\r]+/g, ' ').replace(/[^\p{L}\p{N}'’\- ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    return words.length ? words.slice(0, 7).join(' ') + (words.length > 7 ? '…' : '') : 'Dictée du ' + fmtDate(c.created);
+  };
+  const titleOf = (c) => (c.title || '').trim() || autoTitle(c);
+
+  function pushUndo() {
+    if (!S.cur) return;
+    if (S.undo[S.undo.length - 1] === S.cur.text) return;
+    S.undo.push(S.cur.text); if (S.undo.length > 80) S.undo.shift();
+  }
+  function setText(t, snap) {
+    if (snap !== false) pushUndo();
+    S.cur.text = t; S.cur.updated = Date.now();
+    renderSheet(); schedulePersist();
+  }
+
+  let persistT = 0;
+  const schedulePersist = () => { clearTimeout(persistT); persistT = setTimeout(persist, 500); };
+  function persist() {
+    clearTimeout(persistT);
+    if (!S.cur) return;
+    const i = S.history.findIndex((h) => h.id === S.cur.id);
+    const has = S.cur.text.trim().length > 0;
+    if (!has) {
+      if (i >= 0) { S.history.splice(i, 1); store.set('history', S.history); }
+      $('#saved').textContent = 'Pas encore enregistré';
+      return;
+    }
+    const item = { id: S.cur.id, title: S.cur.title.trim(), text: S.cur.text, lang: S.cur.lang, created: S.cur.created, updated: S.cur.updated };
+    if (i >= 0) S.history[i] = item; else S.history.unshift(item);
+    const ok = store.set('history', S.history);
+    $('#saved').textContent = ok ? 'Enregistré sur cet appareil ✓' : 'Enregistré pour cette session';
+  }
+
+  /* ---------- Affichage de la feuille ---------- */
+  function renderSheet() {
+    if (!S.cur) return;
+    const t = S.cur.text, it = S.interim;
+    const sheet = $('#sheet'), ed = $('#editor'), live = $('#live');
+    if (S.editing) {
+      if (ed.value !== t) { ed.value = t; ed.scrollTop = ed.scrollHeight; }
+      live.textContent = it ? 'En écoute : ' + it : ''; live.hidden = !it;
+    } else {
+      live.hidden = true;
+      sheet.textContent = '';
+      if (!t && !it) {
+        const p = document.createElement('span'); p.className = 'ph';
+        p.textContent = S.status === 'listening' ? 'Je vous écoute… parlez normalement.' : 'Touchez le micro et parlez. Votre texte apparaîtra ici, au fil de vos paroles, avec la ponctuation.';
+        sheet.append(p);
+      } else {
+        sheet.append(document.createTextNode(t));
+        if (it) {
+          const s = document.createElement('span'); s.className = 'interim';
+          s.textContent = (t && !/\s$/.test(t) ? ' ' : '') + it; sheet.append(s);
+        }
+      }
+      if (S.status === 'listening') { const c = document.createElement('span'); c.className = 'caret'; sheet.append(c); }
+      sheet.scrollTop = sheet.scrollHeight;
+    }
+    const n = VW.countWords(t, S.cur.lang);
+    $('#count').textContent = plural(n, 'mot') + ' · ' + plural(t.length, 'caractère');
+    $('#title').placeholder = autoTitle(S.cur);
+    renderTools();
+  }
+  function renderTools() {
+    const empty = !S.cur || !S.cur.text.trim();
+    ['#t-fix', '#t-copy', '#t-txt', '#t-pdf', '#t-clear'].forEach((id) => { $(id).disabled = empty; });
+    $('#t-speak').disabled = empty && !S.tts;
+    $('#t-ai').hidden = !caps.sample;
+    $('#t-ai').disabled = empty || S.aiBusy;
+    $('#t-undo').disabled = !S.undo.length;
+    const ed = $('#t-edit');
+    ed.classList.toggle('on', S.editing);
+    ed.querySelector('span').textContent = S.editing ? 'Terminer' : 'Modifier';
+    ed.querySelector('use').setAttribute('href', S.editing ? '#i-check' : '#i-edit');
+    const sp = $('#t-speak');
+    sp.classList.toggle('on', !!S.tts);
+    sp.querySelector('span').textContent = S.tts ? 'Arrêter' : 'Écouter';
+    sp.querySelector('use').setAttribute('href', S.tts ? '#i-stop' : '#i-speak');
+    const sp2 = $('#t-speak-pause');
+    sp2.hidden = !S.tts;
+    sp2.querySelector('span').textContent = S.tts === 'paused' ? 'Reprendre' : 'Pause lecture';
+    sp2.querySelector('use').setAttribute('href', S.tts === 'paused' ? '#i-play' : '#i-pause');
+  }
+
+  /* ---------- État du micro ---------- */
+  function setStatus(s) {
+    const was = S.status;
+    S.status = s;
+    if (s === 'listening' && !S.tick) { S.t0 = Date.now(); S.tick = setInterval(renderTimer, 500); }
+    if (s !== 'listening' && S.tick) { S.elapsed += Date.now() - S.t0; clearInterval(S.tick); S.tick = 0; }
+    if (s === 'listening') S.finished = false;
+    renderStatus();
+    if (was !== s) renderSheet();
+  }
+  const renderTimer = () => { $('#timer').textContent = fmtTime(S.elapsed + (S.tick ? Date.now() - S.t0 : 0)); };
+  function renderStatus() {
+    const s = S.status, mic = $('#b-mic'), pill = $('#pill');
+    const on = s === 'listening';
+    mic.classList.toggle('on', on);
+    mic.classList.toggle('wait', s === 'starting');
+    pill.classList.toggle('on', on);
+    const lab = {
+      idle: S.finished ? ['Terminé · enregistré', 'Touchez pour continuer'] : ['Prêt', 'Touchez pour parler'],
+      starting: ['Connexion au micro…', 'Un instant…'],
+      listening: ['J\'écoute', 'Touchez pour mettre en pause'],
+      paused: ['En pause', 'Touchez pour reprendre']
+    }[s];
+    $('#pill-text').textContent = lab[0];
+    $('#mic-label').textContent = lab[1];
+    mic.setAttribute('aria-label', on ? 'Mettre en pause' : (s === 'paused' ? 'Reprendre la dictée' : 'Commencer à parler'));
+    mic.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-mic');
+    $('#b-pause').disabled = !(on || s === 'starting');
+    $('#b-stop').disabled = !(on || s === 'starting' || s === 'paused');
+    renderTimer();
+  }
+
+  /* ---------- Réception du texte ---------- */
+  function onPartial(text) {
+    S.interim = String(text || '').trim();
+    renderSheet();
+  }
+  function onFinal(raw) {
+    raw = String(raw || '');
+    const clean = raw.trim();
+    if (!clean || !S.cur) { onPartial(''); return; }
+    const now = Date.now();
+    const key = clean.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (key === S.lastFinal && now - S.lastFinalAt < 2500) { onPartial(''); return; } // doublon (Safari/Android)
+    S.lastFinal = key; S.lastFinalAt = now;
+    if (S.engine === 'claude' && /[.?!,。？！]/.test(clean)) S.enginePunct = true;
+    if (S.editing) S.cur.text = $('#editor').value;
+    const r = VW.appendPiece(S.cur.text, clean, {
+      lang: S.cur.lang, autoPunct: S.opts.autoPunct, commands: S.opts.commands,
+      engine: S.engine, enginePunct: S.enginePunct, autoDotAt: S.autoDotAt
+    });
+    S.autoDotAt = r.autoDotAt;
+    S.interim = '';
+    setText(r.text);
+  }
+
+  /* ---------- Moteur 1 : reconnaissance du navigateur (Web Speech API) ---------- */
+  const web = {
+    rec: null, want: false, restarts: [], lastErr: '',
+    start(lang) {
+      this.want = true; this.lang = lang; this.lastErr = ''; this.restarts = [];
+      this.open();
+    },
+    open() {
+      let r;
+      try { r = new SR(); } catch (e) { this.fail('start'); return; }
+      this.rec = r;
+      r.lang = this.lang;
+      r.continuous = !IS_ANDROID; // Android : sessions courtes relancées (évite les doublons)
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onstart = () => { if (this.rec === r && S.engine === 'web') setStatus('listening'); };
+      r.onresult = (e) => {
+        if (this.rec !== r) return;
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const res = e.results[i];
+          const txt = res[0] ? res[0].transcript : '';
+          if (res.isFinal) onFinal(txt); else interim += txt;
+        }
+        onPartial(interim);
+      };
+      r.onerror = (e) => {
+        if (this.rec !== r) return;
+        this.lastErr = e.error;
+        if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network', 'bad-grammar'].includes(e.error)) {
+          this.want = false;
+          this.fail(e.error === 'bad-grammar' ? 'start' : e.error);
+        }
+      };
+      r.onend = () => {
+        if (this.rec !== r) return;
+        if (S.interim) onFinal(S.interim); // garde la fin de phrase si le moteur coupe
+        if (this.want) {
+          const now = Date.now();
+          this.restarts = this.restarts.filter((t) => now - t < 10000);
+          this.restarts.push(now);
+          if (this.restarts.length > 12) { this.want = false; this.fail('restart'); return; }
+          setTimeout(() => { if (this.want && this.rec === r) this.open(); }, IS_ANDROID ? 60 : 200);
+        } else {
+          this.rec = null;
+          engineIdle();
+        }
+      };
+      try { r.start(); } catch (e) { this.want = false; this.fail('start'); }
+    },
+    stop() {
+      this.want = false;
+      const r = this.rec;
+      if (!r) { engineIdle(); return; }
+      try { r.stop(); } catch (e) { this.rec = null; engineIdle(); }
+      // filet de sécurité si onend n'arrive jamais
+      setTimeout(() => { if (this.rec === r) { try { r.abort(); } catch (e) { /* rien */ } this.rec = null; engineIdle(); } }, 2500);
+    },
+    fail(key) {
+      this.rec = null;
+      S.intent = 'error';
+      setStatus(S.cur && S.cur.text ? 'paused' : 'idle');
+      onPartial('');
+      showAlert(key);
+    }
+  };
+
+  /* ---------- Moteur 2 : dictée de Claude (quand la page tourne dans Claude) ---------- */
+  function bindClaudeDictation(d) {
+    d.onPartial((e) => { if (S.engine === 'claude') onPartial(e.text); });
+    d.onFinal((e) => { if (S.engine === 'claude') onFinal(e.text); });
+    d.onState((e) => {
+      if (S.engine !== 'claude') return;
+      if (e.state === 'listening') setStatus('listening');
+      else if (e.state === 'starting') setStatus('starting');
+      else if (e.state === 'idle') {
+        engineIdle();
+        const r = e.reason;
+        if (r && r !== 'stopped' && r !== 'viewer_stopped' && S.intent === 'listen') showAlert('c:' + r);
+      }
+    });
+  }
+
+  function engineIdle() {
+    S.interim = '';
+    if (S.intent === 'stop') { setStatus('idle'); persist(); }
+    else if (S.intent === 'error') { /* statut déjà réglé */ }
+    else setStatus(S.cur && S.cur.text ? 'paused' : 'idle');
+    renderSheet();
+  }
+  function stopEngine() {
+    if (S.engine === 'claude' && caps.dictation) caps.dictation.stop().catch(() => {});
+    else if (S.engine === 'web') web.stop();
+  }
+
+  function pickEngine() {
+    if (caps.dictation) return 'claude';
+    if (IN_CLAUDE) return capsReady ? null : 'wait';
+    if (!SR) return null;
+    return 'web';
+  }
+
+  /* Appelé directement par le toucher sur le micro (rien n'est attendu avant le démarrage). */
+  function micPressed() {
+    if (S.status === 'listening' || S.status === 'starting') { pauseListening(); return; }
+    hideAlert();
+    if (!S.cur) newDictation();
+    if (S.tts) stopSpeaking();
+    const kind = pickEngine();
+    if (kind === 'wait') { toast('Préparation du micro… réessayez dans une seconde.'); return; }
+    if (!kind) {
+      showAlert(IN_CLAUDE ? 'claude-null' : (window.isSecureContext === false ? 'insecure' : 'unsupported'));
+      return;
+    }
+    S.engine = kind; S.intent = 'listen';
+    if (kind === 'claude') {
+      const p = caps.dictation.start({ language: S.cur.lang });
+      setStatus('starting');
+      p.catch((err) => {
+        const c = (err && err.code) || 'upstream_error';
+        if (c === 'stopped') return;
+        S.intent = 'error';
+        setStatus(S.cur.text ? 'paused' : 'idle');
+        showAlert('c:' + c);
+      });
+    } else {
+      setStatus('starting');
+      web.start(S.cur.lang);
+    }
+  }
+  function pauseListening() {
+    if (!(S.status === 'listening' || S.status === 'starting')) return;
+    S.intent = 'pause';
+    stopEngine(); // les derniers mots arrivent ensuite par onFinal
+    setStatus('paused');
+  }
+  function stopListening() {
+    if (S.status === 'idle') return;
+    S.intent = 'stop';
+    const listening = S.status === 'listening' || S.status === 'starting';
+    if (listening) stopEngine();
+    S.finished = !!(S.cur && S.cur.text.trim());
+    setStatus('idle');
+    persist();
+    toast(S.finished ? 'Dictée terminée et enregistrée dans « Mes dictées ».' : 'Dictée arrêtée.');
+  }
+
+  /* ---------- Lecture vocale ---------- */
+  let webVoices = [];
+  const loadVoices = () => { try { webVoices = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { webVoices = []; } };
+  if (window.speechSynthesis) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { /* rien */ } }
+  const pickVoice = (lang) => {
+    const l = lang.toLowerCase(), b = VW.base(lang);
+    return webVoices.find((v) => v.lang.replace('_', '-').toLowerCase() === l) || webVoices.find((v) => v.lang.toLowerCase().startsWith(b)) || null;
+  };
+  function chunks(text, max) {
+    const out = [];
+    for (const para of text.split(/\n+/)) {
+      const p = para.trim(); if (!p) continue;
+      const sentences = p.match(/[^.!?…。？！؟]+[.!?…。？！؟»"”)]*\s*/gu) || [p];
+      let cur = '';
+      for (const s of sentences) {
+        if ((cur + s).length > max && cur) { out.push(cur.trim()); cur = ''; }
+        if (s.length > max) { for (let i = 0; i < s.length; i += max) out.push(s.slice(i, i + max)); continue; }
+        cur += s;
+      }
+      if (cur.trim()) out.push(cur.trim());
+    }
+    return out;
+  }
+  function setTts(st) { S.tts = st; renderTools(); }
+  function speak() {
+    const text = S.cur ? S.cur.text.trim() : '';
+    if (!text) { toast('Il n\'y a rien à lire.'); return; }
+    if (S.status === 'listening' || S.status === 'starting') pauseListening();
+    if (caps.tts && !S.ttsDenied) {
+      S.ttsKind = 'claude';
+      const lines = chunks(text, 1500).slice(0, 100).map((t) => ({ text: t }));
+      setTts('speaking');
+      caps.tts.speak(lines, { language: S.cur.lang, rate: S.opts.rate }).catch((e) => {
+        const c = e && e.code;
+        if (c === 'not_granted') { S.ttsDenied = true; toast('La lecture vocale est désactivée pour cette page.'); }
+        else if (c === 'busy') toast('Le micro est occupé : arrêtez la dictée puis réessayez.');
+        else if (c === 'rate_limited') toast('Lecture momentanément indisponible, réessayez plus tard.');
+        else if (c && c !== 'stopped') toast('La lecture n\'a pas pu aboutir.');
+        if (S.ttsKind === 'claude') setTts(null);
+      });
+      return;
+    }
+    if (window.speechSynthesis && !S.ttsDenied) {
+      S.ttsKind = 'web';
+      try { speechSynthesis.cancel(); } catch (e) { /* rien */ }
+      const parts = chunks(text, 220);
+      const voice = pickVoice(S.cur.lang);
+      parts.forEach((p, i) => {
+        const u = new SpeechSynthesisUtterance(p);
+        u.lang = S.cur.lang; if (voice) u.voice = voice; u.rate = S.opts.rate;
+        if (i === parts.length - 1) u.onend = () => { if (S.ttsKind === 'web') setTts(null); };
+        u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') { setTts(null); toast('Lecture impossible dans ce navigateur.'); } };
+        speechSynthesis.speak(u);
+      });
+      setTts('speaking');
+      return;
+    }
+    toast('La lecture vocale n\'est pas disponible dans ce navigateur.');
+  }
+  function stopSpeaking() {
+    if (S.ttsKind === 'claude' && caps.tts) caps.tts.stop().catch(() => {});
+    if (S.ttsKind === 'web' && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) { /* rien */ } }
+    setTts(null);
+  }
+  function toggleSpeakPause() {
+    if (!S.tts) return;
+    const pausing = S.tts !== 'paused';
+    if (S.ttsKind === 'claude' && caps.tts) (pausing ? caps.tts.pause() : caps.tts.resume()).catch(() => {});
+    if (S.ttsKind === 'web') { try { pausing ? speechSynthesis.pause() : speechSynthesis.resume(); } catch (e) { /* rien */ } }
+    setTts(pausing ? 'paused' : 'speaking');
+  }
+
+  /* ---------- Copier / télécharger ---------- */
+  async function copyText(text) {
+    if (!text.trim()) { toast('Rien à copier.'); return; }
+    try { await navigator.clipboard.writeText(text); toast('Texte copié ✓'); return; } catch (e) { /* repli */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    toast(ok ? 'Texte copié ✓' : 'Copie impossible ici : touchez « Modifier », sélectionnez le texte et copiez-le.');
+  }
+  const fileBase = () => {
+    const t = titleOf(S.cur).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40).toLowerCase();
+    const d = new Date(S.cur.updated);
+    const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return 'voice-write-' + (t && t !== 'dictee-du' ? t + '-' : '') + stamp;
+  };
+  async function saveBlob(name, blob) {
+    if (caps.downloads) {
+      try { await caps.downloads.save({ filename: name, data: blob }); toast('Fichier enregistré : ' + name); }
+      catch (e) {
+        const c = e && e.code;
+        if (c === 'declined') toast('Téléchargement annulé.');
+        else if (c === 'rate_limited') toast('Patientez un instant puis réessayez.');
+        else if (c === 'host_unavailable') toast('Ouvrez la page dans un navigateur pour télécharger. En attendant, utilisez « Copier ».');
+        else toast('Téléchargement impossible ici. Utilisez « Copier ».');
+      }
+      return;
+    }
+    if (IN_CLAUDE) { toast('Téléchargement indisponible dans cette vue. Utilisez « Copier ».'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('Téléchargement lancé : ' + name);
+  }
+  const metaLine = () => 'Dictée du ' + fmtDate(S.cur.created) + '  -  ' + VW.langName(S.cur.lang) + '  -  ' + plural(VW.countWords(S.cur.text, S.cur.lang), 'mot');
+  function downloadTxt() {
+    const body = titleOf(S.cur) + '\n' + metaLine() + '\n\n' + S.cur.text.trim() + '\n';
+    saveBlob(fileBase() + '.txt', new Blob(['﻿' + body], { type: 'text/plain;charset=utf-8' }));
+  }
+  function downloadPdf() {
+    const title = titleOf(S.cur), meta = metaLine(), text = S.cur.text.trim();
+    let bytes;
+    try {
+      if (VW.pdfCanEncode(title + meta + text)) bytes = VW.makePdf({ title, meta, text });
+      else bytes = VW.makePdf({ title, imagePages: renderImagePages(title, meta, text) });
+    } catch (e) { toast('La création du PDF a échoué.'); return; }
+    saveBlob(fileBase() + '.pdf', new Blob([bytes], { type: 'application/pdf' }));
+  }
+  /* PDF « image » pour les écritures non latines (arabe, chinois, hindi…) */
+  function renderImagePages(title, meta, text) {
+    const Wd = 1240, Ht = 1754, M = 118;
+    const c = document.createElement('canvas'); c.width = Wd; c.height = Ht;
+    const x = c.getContext('2d');
+    const rtl = /[֐-ࣿ]/.test(text);
+    const fam = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif';
+    const measure = (s, z, bold) => { x.font = (bold ? '700 ' : '400 ') + z + 'px ' + fam; return x.measureText(s).width; };
+    const tl = VW.wrapLines(title, 38, Wd - 2 * M, (s, z) => measure(s, z, true));
+    const body = VW.wrapLines(text, 25, Wd - 2 * M, (s, z) => measure(s, z, false));
+    const pages = []; let y = 0, pageNo = 0;
+    const flush = () => {
+      const url = c.toDataURL('image/jpeg', 0.9);
+      const bin = atob(url.split(',')[1]); const u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      pages.push({ jpeg: u, w: Wd, h: Ht });
+    };
+    const start = () => {
+      pageNo++;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, Wd, Ht);
+      x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left'; x.textBaseline = 'alphabetic';
+      y = M;
+    };
+    const X = rtl ? Wd - M : M;
+    start();
+    x.fillStyle = '#1748d8'; x.font = '700 38px ' + fam;
+    for (const l of tl) { y += 46; x.fillText(l, X, y); }
+    x.fillStyle = '#607090'; x.font = '400 19px ' + fam; y += 34; x.fillText(meta, X, y);
+    x.fillStyle = '#1748d8'; x.fillRect(M, y + 16, Wd - 2 * M, 2); y += 40;
+    x.fillStyle = '#0b1733'; x.font = '400 25px ' + fam;
+    for (const l of body) {
+      if (y + 38 > Ht - M) { flush(); start(); x.fillStyle = '#0b1733'; x.font = '400 25px ' + fam; }
+      y += 38; if (l) x.fillText(l, X, y);
+    }
+    flush();
+    return pages;
+  }
+
+  /* ---------- Correction ---------- */
+  function fixPunct() {
+    if (!S.cur.text.trim()) return;
+    if (S.editing) S.cur.text = $('#editor').value;
+    const out = VW.fixAll(S.cur.text, S.cur.lang);
+    if (out === S.cur.text) { toast('La ponctuation semble déjà correcte.'); return; }
+    setText(out); S.autoDotAt = -1;
+    toast('Ponctuation et majuscules corrigées. « Annuler » pour revenir en arrière.');
+  }
+  async function improveAI() {
+    if (!caps.sample || S.aiBusy) return;
+    if (S.editing) S.cur.text = $('#editor').value;
+    const text = S.cur.text.trim(); if (!text) return;
+    if (S.status === 'listening') pauseListening();
+    S.aiBusy = true; $('#t-ai').classList.add('busy'); renderTools();
+    const prompt = 'Tu es un correcteur professionnel. Voici un texte obtenu par dictée vocale, en ' + VW.langName(S.cur.lang) + '. ' +
+      'Corrige l\'orthographe, la grammaire, la ponctuation et les majuscules, et découpe en paragraphes si cela aide la lecture. ' +
+      'Ne change pas le sens, ne résume pas, n\'ajoute aucune information, garde la même langue et le même ton. ' +
+      'Réponds uniquement avec le texte corrigé, sans commentaire, sans guillemets ni balises.\n\n<texte>\n' + text + '\n</texte>';
+    try {
+      const r = await caps.sample(prompt, { modelTier: 'default' });
+      const out = String((r && r.text) || '').trim().replace(/^<texte>\s*/i, '').replace(/\s*<\/texte>$/i, '').trim();
+      if (!out) throw { code: 'empty' };
+      setText(out); S.autoDotAt = -1;
+      toast('Texte amélioré. « Annuler » pour revenir à la version d\'origine.');
+    } catch (e) {
+      const c = e && e.code;
+      if (c === 'not_granted') { caps.sample = null; toast('L\'amélioration par IA a été refusée pour cette page.'); }
+      else if (c === 'rate_limited') toast('Service occupé, réessayez dans un moment.');
+      else toast('L\'amélioration n\'a pas abouti. Réessayez.');
+    } finally {
+      S.aiBusy = false; $('#t-ai').classList.remove('busy'); renderTools();
+    }
+  }
+
+  /* ---------- Modifier ---------- */
+  function toggleEdit(on) {
+    if (on === undefined) on = !S.editing;
+    const ed = $('#editor');
+    if (on) {
+      pushUndo();
+      S.editing = true; ed.value = S.cur.text;
+      $('#sheet').hidden = true; ed.hidden = false;
+      renderSheet();
+      ed.focus(); try { ed.setSelectionRange(ed.value.length, ed.value.length); } catch (e) { /* rien */ }
+    } else {
+      S.cur.text = ed.value; S.cur.updated = Date.now();
+      S.editing = false; ed.hidden = true; $('#sheet').hidden = false;
+      if (S.undo[S.undo.length - 1] === S.cur.text) S.undo.pop();
+      S.autoDotAt = -1;
+      renderSheet(); persist();
+    }
+  }
+
+  /* ---------- Historique ---------- */
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function renderHistory() {
+    const q = norm($('#h-search').value.trim());
+    const all = S.history.slice().sort((a, b) => b.updated - a.updated);
+    const items = q ? all.filter((h) => norm(titleOf(h) + ' ' + h.text).includes(q)) : all;
+    $('#h-count').textContent = all.length ? '(' + all.length + ')' : '';
+    $('#h-clearall').hidden = !all.length;
+    $('#h-list').innerHTML = items.map((h) => {
+      const n = VW.countWords(h.text, h.lang);
+      const prev = h.text.length > 260 ? h.text.slice(0, 260) + '…' : h.text;
+      return `<article class="card" data-id="${esc(h.id)}">
+        <header><h3>${esc(titleOf(h))}</h3><span class="lg">${esc(VW.base(h.lang).toUpperCase())}</span></header>
+        <p class="meta">${esc(fmtDate(h.updated))} · ${esc(plural(n, 'mot'))}</p>
+        <p class="prev">${esc(prev)}</p>
+        <div class="row">
+          <button class="btn sm primary" data-act="open"><svg class="i"><use href="#i-edit"/></svg>Ouvrir</button>
+          <button class="btn sm" data-act="copy"><svg class="i"><use href="#i-copy"/></svg>Copier</button>
+          <button class="btn sm danger" data-act="del"><svg class="i"><use href="#i-trash"/></svg>Supprimer</button>
+        </div></article>`;
+    }).join('');
+    $('#h-empty').hidden = items.length > 0;
+    $('#h-empty-text').textContent = all.length ? 'Aucune dictée ne correspond à « ' + $('#h-search').value.trim() + ' ».' : 'Aucune dictée pour le moment. Vos dictées apparaîtront ici dès que vous aurez parlé.';
+    $('#h-empty-start').hidden = all.length > 0;
+  }
+  async function deleteItem(id) {
+    const h = S.history.find((x) => x.id === id); if (!h) return;
+    if (!(await ask('Supprimer cette dictée ?', '« ' + titleOf(h) + ' » sera définitivement supprimée de cet appareil.', 'Supprimer', true))) return;
+    S.history = S.history.filter((x) => x.id !== id);
+    store.set('history', S.history);
+    if (S.cur && S.cur.id === id) newDictation();
+    renderHistory(); toast('Dictée supprimée.');
+  }
+
+  /* ---------- Navigation ---------- */
+  const VIEWS = ['accueil', 'dictee', 'historique'];
+  function show(v) {
+    if (!VIEWS.includes(v)) v = 'accueil';
+    if (v !== 'dictee' && (S.status === 'listening' || S.status === 'starting')) pauseListening();
+    if (v !== 'dictee' && S.editing) toggleEdit(false);
+    if (v !== 'dictee' && S.tts) stopSpeaking();
+    S.view = v;
+    $$('.view').forEach((x) => { x.hidden = x.dataset.view !== v; });
+    $$('nav.tabs [data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === v ? 'page' : 'false'));
+    if (v === 'historique') { persist(); renderHistory(); }
+    if (v === 'dictee') { if (!S.cur) newDictation(); renderSheet(); renderStatus(); }
+    window.scrollTo(0, 0);
+  }
+  function go(v) {
+    show(v);
+    try { if (location.hash !== '#' + v) location.hash = v; } catch (e) { /* rien */ }
+  }
+  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== S.view) show(v); });
+
+  /* ---------- Accueil : état du micro + démo ---------- */
+  function renderEnv() {
+    const env = $('#env'), t = $('#env-text');
+    let ok = true, msg;
+    if (caps.dictation) msg = 'Micro prêt : dictée Claude disponible.';
+    else if (IN_CLAUDE && !capsReady) msg = 'Vérification du micro…';
+    else if (IN_CLAUDE) { ok = false; msg = 'Dictée indisponible dans cette vue (app mobile Claude, Safari ou Firefox). Ouvrez la version web dans Chrome ou Safari.'; }
+    else if (!SR) { ok = false; msg = 'Ce navigateur ne gère pas la dictée : utilisez Chrome, Edge ou Safari.'; }
+    else if (window.isSecureContext === false) { ok = false; msg = 'Ouvrez l\'application via une adresse https:// pour utiliser le micro.'; }
+    else msg = 'Micro prêt : la reconnaissance vocale de votre navigateur est disponible.';
+    env.classList.toggle('bad', !ok); t.textContent = msg;
+    if (IN_CLAUDE) $('#privacy-text').textContent = 'Vos dictées sont enregistrées uniquement dans ce navigateur, sur cet appareil. Dans Claude, votre voix est transcrite par le service de dictée d\'Anthropic, qui transmet à la page les mots, jamais le son.';
+  }
+  function demo() {
+    const el = $('#demo-text');
+    const phrases = ['Bonjour à tous, voici le compte rendu de la réunion de ce matin.', 'Pouvez-vous m\'envoyer le devis avant vendredi ?', 'Je parle, et VOICE WRITE écrit pour moi.'];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = phrases[0]; return; }
+    let p = 0, i = 0;
+    const step = () => {
+      if ($('[data-view=accueil]').hidden) { setTimeout(step, 600); return; }
+      const ph = phrases[p];
+      i++; el.textContent = ph.slice(0, i);
+      if (i >= ph.length) { p = (p + 1) % phrases.length; i = 0; setTimeout(step, 2200); return; }
+      setTimeout(step, ph[i - 1] === ' ' ? 90 : 45);
+    };
+    step();
+  }
+
+  /* ---------- Capacités Claude (si la page tourne dans Claude) ---------- */
+  if (IN_CLAUDE) {
+    const names = Object.keys(caps);
+    Promise.all(names.map((n) => window.claude.use(n).then((v) => { caps[n] = v || null; }).catch(() => { caps[n] = null; })))
+      .then(() => {
+        capsReady = true;
+        if (caps.dictation) bindClaudeDictation(caps.dictation);
+        if (caps.tts) caps.tts.onState((e) => {
+          if (S.ttsKind !== 'claude') return;
+          if (e.state === 'idle') { if (e.reason === 'not_granted') S.ttsDenied = true; setTts(null); }
+          else setTts(e.state === 'paused' ? 'paused' : 'speaking');
+        });
+        renderEnv(); renderTools();
+      });
+  }
+
+  /* ---------- Événements ---------- */
+  $$('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+  $('#btn-start').addEventListener('click', () => { if (S.cur && S.cur.text.trim()) { persist(); newDictation(); } go('dictee'); });
+  $('#btn-history').addEventListener('click', () => go('historique'));
+  $$('.lang-select').forEach((s) => s.addEventListener('change', () => setLang(s.value, true)));
+  $('#b-mic').addEventListener('click', micPressed);
+  $('#b-pause').addEventListener('click', pauseListening);
+  $('#b-stop').addEventListener('click', stopListening);
+  $('#alert-close').addEventListener('click', hideAlert);
+  $('#title').addEventListener('input', (e) => { if (S.cur) { S.cur.title = e.target.value; S.cur.updated = Date.now(); schedulePersist(); } });
+  $('#editor').addEventListener('input', (e) => { S.cur.text = e.target.value; S.cur.updated = Date.now(); schedulePersist(); const n = VW.countWords(S.cur.text, S.cur.lang); $('#count').textContent = plural(n, 'mot') + ' · ' + plural(S.cur.text.length, 'caractère'); renderTools(); });
+  $('#t-edit').addEventListener('click', () => toggleEdit());
+  $('#t-undo').addEventListener('click', () => {
+    if (!S.undo.length) { toast('Rien à annuler.'); return; }
+    S.cur.text = S.undo.pop(); S.cur.updated = Date.now(); S.autoDotAt = -1;
+    if (S.editing) $('#editor').value = S.cur.text;
+    renderSheet(); persist(); toast('Dernière modification annulée.');
+  });
+  $('#t-fix').addEventListener('click', fixPunct);
+  $('#t-ai').addEventListener('click', improveAI);
+  $('#t-copy').addEventListener('click', () => { if (S.editing) S.cur.text = $('#editor').value; copyText(S.cur.text); });
+  $('#t-txt').addEventListener('click', () => { if (S.editing) S.cur.text = $('#editor').value; downloadTxt(); });
+  $('#t-pdf').addEventListener('click', () => { if (S.editing) S.cur.text = $('#editor').value; downloadPdf(); });
+  $('#t-speak').addEventListener('click', () => { if (S.tts) stopSpeaking(); else { if (S.editing) S.cur.text = $('#editor').value; speak(); } });
+  $('#t-speak-pause').addEventListener('click', toggleSpeakPause);
+  $('#t-clear').addEventListener('click', async () => {
+    if (!(await ask('Effacer le texte ?', 'Le texte de cette dictée sera effacé. Vous pourrez revenir en arrière avec « Annuler ».', 'Effacer', true))) return;
+    if (S.status === 'listening' || S.status === 'starting') pauseListening();
+    setText(''); S.autoDotAt = -1; persist();
+    if (S.editing) $('#editor').value = '';
+    toast('Texte effacé.');
+  });
+  $('#t-new').addEventListener('click', () => {
+    if (S.status !== 'idle') { S.intent = 'stop'; if (S.status !== 'paused') stopEngine(); setStatus('idle'); }
+    if (S.editing) toggleEdit(false);
+    persist(); newDictation(); toast('Nouvelle dictée prête.');
+  });
+  $('#o-punct').addEventListener('change', (e) => { S.opts.autoPunct = e.target.checked; store.set('opts', S.opts); });
+  $('#o-cmd').addEventListener('change', (e) => { S.opts.commands = e.target.checked; store.set('opts', S.opts); });
+  $('#o-rate').addEventListener('change', (e) => { S.opts.rate = +e.target.value; store.set('opts', S.opts); });
+  $('#h-search').addEventListener('input', renderHistory);
+  $('#h-new').addEventListener('click', () => { persist(); newDictation(); go('dictee'); });
+  $('#h-empty-start').addEventListener('click', () => { newDictation(); go('dictee'); });
+  $('#h-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = b.closest('.card').dataset.id;
+    const h = S.history.find((x) => x.id === id); if (!h) return;
+    if (b.dataset.act === 'open') openDictation(id);
+    else if (b.dataset.act === 'copy') copyText(h.text);
+    else if (b.dataset.act === 'del') deleteItem(id);
+  });
+  $('#h-clearall').addEventListener('click', async () => {
+    if (!(await ask('Supprimer toutes les dictées ?', 'Les ' + S.history.length + ' dictées de cet appareil seront définitivement supprimées.', 'Tout supprimer', true))) return;
+    S.history = []; store.set('history', []); newDictation(); renderHistory(); toast('Toutes les dictées ont été supprimées.');
+  });
+  $('#p-wipe').addEventListener('click', async () => {
+    if (!(await ask('Effacer toutes vos données ?', 'Toutes les dictées et tous les réglages enregistrés sur cet appareil seront supprimés.', 'Tout effacer', true))) return;
+    if (S.status !== 'idle') { S.intent = 'stop'; stopEngine(); setStatus('idle'); }
+    store.wipe(); S.history = []; S.opts = { autoPunct: true, commands: true, rate: 1 }; syncOpts(); newDictation(); renderHistory();
+    toast('Toutes vos données ont été effacées.');
+  });
+  // Raccourci clavier : Ctrl/Cmd + M pour le micro (vue Dictée)
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'm' || e.key === 'M') && S.view === 'dictee') { e.preventDefault(); micPressed(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { persist(); if (S.engine === 'web' && S.status === 'listening') pauseListening(); } });
+  window.addEventListener('pagehide', persist);
+
+  function syncOpts() {
+    $('#o-punct').checked = S.opts.autoPunct; $('#o-cmd').checked = S.opts.commands;
+    $('#o-rate').value = String(S.opts.rate);
+  }
+
+  /* ---------- Démarrage ---------- */
+  fillLangs(); syncOpts(); newDictation(); renderEnv(); demo();
+  show(location.hash.slice(1) || 'accueil');
+
+  // Accès pour les tests automatisés
+  window.__VW = { S, web, onFinal, onPartial, caps };
+}
+
+</script>
+</body>
+</html>
